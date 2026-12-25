@@ -33,7 +33,7 @@
 
     [MobileFFmpegConfig setLogDelegate:self];
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        int returnCode = [MobileFFmpeg execute:[NSString stringWithFormat:@"-i %@ -c copy %@", audioURL, destinationURL]];
+        int returnCode = [MobileFFmpeg executeWithArguments:@[@"-i", audioURL, @"-c", @"copy", destinationURL.absoluteString]];
         dispatch_async(dispatch_get_main_queue(), ^{
             if (returnCode == RETURN_CODE_SUCCESS) {
                 [self.hud hideAnimated:YES];
@@ -67,7 +67,9 @@
                     self.hud.customView = checkmarkImageView;
 
                     [self.hud hideAnimated:YES afterDelay:3.0];
-                    [UIPasteboard generalPasteboard].string = [NSString stringWithFormat:@"Command execution failed with rc=%d and output=%@.\n", returnCode, [MobileFFmpegConfig getLastCommandOutput]];
+                    // The audio address is private to the account, so keep it out of the copied error.
+                    NSString *output = [[MobileFFmpegConfig getLastCommandOutput] stringByReplacingOccurrencesOfString:audioURL withString:@"<audio address>"];
+                    [UIPasteboard generalPasteboard].string = [NSString stringWithFormat:@"Command execution failed with rc=%d and output=%@.\n", returnCode, output];
                 }
 
                 [[NSFileManager defaultManager] removeItemAtURL:destinationURL error:nil];
